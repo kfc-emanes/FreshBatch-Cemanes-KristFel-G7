@@ -124,4 +124,52 @@ class ConsumerDashboardView(ConsumerRequiredMixin, TemplateView):
         ).select_related("batch", "batch__bakery")
         return context
 
-class 
+class ReserveBatchView(ConsumerRequiredMixin, View):
+    template_name = "dashboard/reserve_batch.html"
+
+    def get(self, request, pk):
+        batch = get_object_or_404(SurplusBatch, pk=pk, quantity_available__gt=0)
+        form = ReservationForm(batch=batch)
+        return render(request, self.template_name, {"batch": batch, "form": form})
+
+    def post(self, request, pk):
+        with transaction.atomic():
+            batch = get_object_or_404(
+                SurplusBatch.objects.select_for_update(), pkpk
+            )
+            form = ReservationForm(request.POST, batch=batch)
+            if form.is_valid():
+                qty = form.cleaned_data["quantity_reserved"]
+                batch.quantity_available -= qty
+                batch.save()
+
+                Reservation.objects.create(
+                    consumer=request.user,
+                    batch=batch,
+                    quantity_reserved=qty,
+                )
+                messages.success(
+                    request, 
+                    f"Reserved {qty}x {batch.item_name}! Pick up before {batch.pickup_deadline.strftime('%b %d, %I:%M %p')}.",
+                )
+                return redirect("consumer_dashboard")
+
+        return render(request, self.template_name, {"batch": batch, "form": form})
+
+class CancelReservationView(ConsumerRequiredMixin, View):
+    def post(self, request, pk):
+        with transaction.atomic():
+            reservation = get_object_or_404(
+                Reservation.objects.select_for_update(),
+                pk=pk,
+                consumer=request.user,
+            )
+            if reservation.status == Reservation.Status.RESERVED:
+                reservation.status = Reservation.Status.CANCELLED
+                reservation.save()
+
+                batch = reservation.batch
+                batch.quantity_available += reservation.quantity_reserved
+                batch.save()
+                messages.success(request, "Reservation cancelled and stock restored.")
+        return redirect("consumer_dashboard")
