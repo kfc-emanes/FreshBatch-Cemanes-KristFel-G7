@@ -1,9 +1,77 @@
 {% extends "base.html" %}
 {% block content %}
 <h2>Bakery Owner Dashboard — {{ user.bakery_name|default:user.username }}</h2>
-<p>Manage your daily surplus inventory and track customer pickup reservations.</p>
-<ul>
-    <li><strong>Active Surplus Listings:</strong> 0 batches</li>
-    <li><strong>Pending Pickups:</strong> 0 reservations</li>
-</ul>
+<p><a href="{% url 'batch_create' %}"><strong>+ List New Surplus Batch</strong></a></p>
+
+<h3>My Surplus Batch Listings</h3>
+{% if batches %}
+<table border="1" cellpadding="6" cellspacing="0" width="100%">
+    <thead>
+        <tr>
+            <th>Item</th>
+            <th>Original</th>
+            <th>Discounted</th>
+            <th>Stock Left</th>
+            <th>Pickup Deadline</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for batch in batches %}
+        <tr>
+            <td><strong>{{ batch.item_name }}</strong><br><small>{{ batch.description }}</small></td>
+            <td>₱{{ batch.original_price }}</td>
+            <td>₱{{ batch.discounted_price }}</td>
+            <td>{{ batch.quantity_available }}</td>
+            <td>{{ batch.pickup_deadline|date:"M d, Y h:i A" }}</td>
+            <td>
+                <a href="{% url 'batch_update' batch.pk %}">Edit</a> |
+                <a href="{% url 'batch_delete' batch.pk %}">Delete</a>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p>No surplus batches listed yet.</p>
+{% endif %}
+
+<h3>Incoming Customer Reservations</h3>
+{% if reservations %}
+<table border="1" cellpadding="6" cellspacing="0" width="100%">
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Customer</th>
+            <th>Batch</th>
+            <th>Qty</th>
+            <th>Status</th>
+            <th>Action</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for res in reservations %}
+        <tr>
+            <td>#{{ res.id }}</td>
+            <td>{{ res.consumer.get_full_name|default:res.consumer.username }} ({{ res.consumer.contact_number|default:"No phone" }})</td>
+            <td>{{ res.batch.item_name }}</td>
+            <td>{{ res.quantity_reserved }}</td>
+            <td>{{ res.get_status_display }}</td>
+            <td>
+                {% if res.status == "RESERVED" %}
+                <form method="post" action="{% url 'reservation_pickup' res.pk %}">
+                    {% csrf_token %}
+                    <button type="submit">Mark Picked Up</button>
+                </form>
+                {% else %}
+                —
+                {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p>No customer reservations yet.</p>
+{% endif %}
 {% endblock %}

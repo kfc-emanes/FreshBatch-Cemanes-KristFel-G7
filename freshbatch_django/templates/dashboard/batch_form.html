@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>{% if object %}Edit Surplus Batch{% else %}List New Surplus Batch{% endif %}</h2>
+<form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">Save Batch</button>
+    <a href="{% url 'bakery_dashboard' %}">Cancel</a>
+</form>
+{% endblock %}
