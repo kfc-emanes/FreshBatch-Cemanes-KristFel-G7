@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Delete Surplus Batch</h2>
+<p>Are you sure you want to delete <strong>{{ object.item_name }}</strong> ({{ object.quantity_available }} left)?</p>
+<form method="post">
+    {% csrf_token %}
+    <button type="submit">Yes, Delete</button>
+    <a href="{% url 'bakery_dashboard' %}">Cancel</a>
+</form>
+{% endblock %}
