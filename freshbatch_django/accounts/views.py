@@ -1,13 +1,3 @@
-# from django.urls import reverse_lazy
-# from django.views.generic import CreateView
-# from .forms import CustomUserCreationForm
-
-# class SignUpView(CreateView):
-#     form_class = CustomUserCreationForm
-#     template_name = "registration/signup.html"
-#     success_url = reverse_lazy("login")
-
-from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.messages.views import SuccessMessageMixin
 from django.urls import reverse_lazy
@@ -31,3 +21,9 @@ class ProfileView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
     def get_object(self, queryset=None):
         # Ensures users can ONLY view and edit their own profile
         return self.request.user
+
+    def get_form(self, form_class=None):
+        form = super().get_form(form_class)
+        if self.request.user.role == CustomUser.Role.CONSUMER:
+            form.fields.pop("bakery_name", None)
+        return form
