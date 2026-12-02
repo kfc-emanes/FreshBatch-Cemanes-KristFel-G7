@@ -135,7 +135,7 @@ class ReserveBatchView(ConsumerRequiredMixin, View):
     def post(self, request, pk):
         with transaction.atomic():
             batch = get_object_or_404(
-                SurplusBatch.objects.select_for_update(), pkpk
+                SurplusBatch.objects.select_for_update(), pk=pk
             )
             form = ReservationForm(request.POST, batch=batch)
             if form.is_valid():
