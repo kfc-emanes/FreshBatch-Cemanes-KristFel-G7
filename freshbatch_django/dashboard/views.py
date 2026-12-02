@@ -1,28 +1,3 @@
-# OLD CODE
-# from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
-# from django.shortcuts import redirect
-# from django.views import View
-# from django.views.generic import TemplateView
-# from accounts.models import CustomUser
-
-# class DashboardRouterView(LoginRequiredMixin, View):
-#     def get(self, request, *args, **kwargs):
-#         if request.user.role == CustomUser.Role.BAKERY:
-#             return redirect("bakery_dashboard")
-#         return redirect("consumer_dashboard")
-
-# class ConsumerDashboardView(LoginRequiredMixin, UserPassesTestMixin, TemplateView):
-#     template_name = "dashboard/consumer_dashboard.html"
-
-#     def test_func(self):
-#         return self.request.user.role == CustomUser.Role.CONSUMER
-
-# class BakeryDashboardView(LoginRequiredMixin, UserPassesTestMixin, TemplateView):
-#     template_name = "dashboard/bakery_dashboard.html"
-
-#     def test_func(self):
-#         return self.request.user.role == CustomUser.Role.BAKERY
-
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.contrib.messages.views import SuccessMessageMixin
@@ -128,15 +103,30 @@ class ReserveBatchView(ConsumerRequiredMixin, View):
     template_name = "dashboard/reserve_batch.html"
 
     def get(self, request, pk):
-        batch = get_object_or_404(SurplusBatch, pk=pk, quantity_available__gt=0)
+        batch = get_object_or_404(
+            SurplusBatch,
+            pk=pk,
+            quantity_available__gt=0,
+            pickup_deadline__gt=timezone.now(),
+        )
         form = ReservationForm(batch=batch)
         return render(request, self.template_name, {"batch": batch, "form": form})
 
     def post(self, request, pk):
         with transaction.atomic():
             batch = get_object_or_404(
-                SurplusBatch.objects.select_for_update(), pk=pk
+                SurplusBatch.objects.select_for_update(),
+                pk=pk,
+                pickup_deadline__gt=timezone.now(),
             )
+            if Reservation.objects.filter(
+                consumer=request.user,
+                batch=batch,
+                status=Reservation.Status.RESERVED,
+            ).exists():
+                messages.error(request, "You already have an active reservation for this batch.")
+                return redirect("consumer_dashboard")
+
             form = ReservationForm(request.POST, batch=batch)
             if form.is_valid():
                 qty = form.cleaned_data["quantity_reserved"]
@@ -149,7 +139,7 @@ class ReserveBatchView(ConsumerRequiredMixin, View):
                     quantity_reserved=qty,
                 )
                 messages.success(
-                    request, 
+                    request,
                     f"Reserved {qty}x {batch.item_name}! Pick up before {batch.pickup_deadline.strftime('%b %d, %I:%M %p')}.",
                 )
                 return redirect("consumer_dashboard")
