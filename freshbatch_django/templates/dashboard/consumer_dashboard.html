@@ -4,6 +4,21 @@
 <p>Welcome, {{ user.first_name|default:user.username }}! Browse available surplus baked goods.</p>
 
 <h3>Available Surplus Batches</h3>
+
+<form method="get" style="margin-bottom: 1rem;">
+    <input
+        type="text"
+        name="q"
+        value="{{ search_query }}"
+        placeholder="Search by item, bakery, or location..."
+        style="width: 65%; padding: 6px;"
+    >
+    <button type="submit">Search</button>
+    {% if search_query %}
+        <a href="{% url 'consumer_dashboard' %}" style="margin-left: 8px;">Clear</a>
+    {% endif %}
+</form>
+
 {% if available_batches %}
 <table border="1" cellpadding="6" cellspacing="0" width="100%">
     <thead>
@@ -30,7 +45,11 @@
     </tbody>
 </table>
 {% else %}
-<p>No active surplus batches available right now.</p>
+    {% if search_query %}
+        <p>No active surplus batches matched "<strong>{{ search_query }}</strong>".</p>
+    {% else %}
+        <p>No active surplus batches available right now.</p>
+    {% endif %}
 {% endif %}
 
 <h3>My Reservations</h3>

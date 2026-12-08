@@ -162,3 +162,24 @@ class CoreFeatureHardeningTests(TestCase):
         reservation.refresh_from_db()
         self.assertEqual(self.batch.quantity_available, 5)
         self.assertEqual(reservation.status, Reservation.Status.CANCELLED)
+    
+    def test_11_consumer_search_filters_by_item_bakery_and_address(self):
+        self.bakery_a.address = "Colon Street, Cebu City"
+        self.bakery_a.save()
+        SurplusBatch.objects.create(
+            bakery=self.bakery_b,
+            item_name="Spanish Bread",
+            original_price=Decimal("60.00"),
+            discounted_price=Decimal("30.00"),
+            quantity_available=4,
+            pickup_deadline=self.future_time,
+        )
+        self.client.login(username="consumer_a", password="TestPassword123!")
+
+        resp_item = self.client.get(reverse("consumer_dashboard"), {"q": "Pandesal"})
+        self.assertContains(resp_item, "Pandesal Pack")
+        self.assertNotContains(resp_item, "Spanish Bread")
+
+        resp_loc = self.client.get(reverse("consumer_dashboard"), {"q": "Cebu City"})
+        self.assertContains(resp_loc, "Pandesal Pack")
+        self.assertNotContains(resp_loc, "Spanish Bread")

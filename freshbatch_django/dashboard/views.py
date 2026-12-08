@@ -2,6 +2,7 @@ from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.contrib.messages.views import SuccessMessageMixin
 from django.db import transaction
+from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
 from django.utils import timezone
@@ -90,10 +91,23 @@ class ConsumerDashboardView(ConsumerRequiredMixin, TemplateView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context["available_batches"] = SurplusBatch.objects.filter(
+        query = self.request.GET.get("q", "").strip()
+
+        batches = SurplusBatch.objects.filter(
             quantity_available__gt=0,
             pickup_deadline__gt=timezone.now(),
         ).select_related("bakery")
+
+        if query:
+            batches = batches.filter(
+                Q(item_name__icontains=query)
+                | Q(bakery__bakery_name__icontains=query)
+                | Q(bakery__username__icontains=query)
+                | Q(bakery__address__icontains=query)
+            )
+
+        context["available_batches"] = batches
+        context["search_query"] = query
         context["my_reservations"] = Reservation.objects.filter(
             consumer=self.request.user
         ).select_related("batch", "batch__bakery")
