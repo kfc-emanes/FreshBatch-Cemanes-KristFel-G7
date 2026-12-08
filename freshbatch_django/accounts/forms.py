@@ -19,6 +19,12 @@ class CustomUserCreationForm(UserCreationForm):
         model = CustomUser
         fields = ("username", "email", "first_name", "last_name", "role", "contact_number", "address", "bakery_name")
 
+    def clean(self):
+        cleaned_data = super().clean()
+        if cleaned_data.get("role") != CustomUser.Role.BAKERY:
+            cleaned_data["bakery_name"] = ""
+        return cleaned_data
+
 class UserProfileUpdateForm(forms.ModelForm):
     class Meta:
         model = CustomUser

@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 
+<<<<<<< Updated upstream
 {% block footer %} Copyright by CIT-U. {% endblock %}
 {% block content %}
 <h2>Create your account</h2>
@@ -8,4 +9,37 @@
     {{ form.as_p }}
     <button type="submit">Sign up</button>
 </form>
+=======
+    <div class="panel">
+        <form method="post" class="form-stack">
+            {% csrf_token %}
+            {{ form.as_p }}
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Sign up</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const roleSelect = document.getElementById("id_role");
+    const bakeryInput = document.getElementById("id_bakery_name");
+    if (!roleSelect || !bakeryInput) return;
+
+    const bakeryRow = bakeryInput.closest("p");
+
+    function toggleBakeryField() {
+        const isBakery = roleSelect.value === "BAKERY";
+        bakeryRow.style.display = isBakery ? "" : "none";
+        if (!isBakery) {
+            bakeryInput.value = "";
+        }
+    }
+
+    toggleBakeryField();
+    roleSelect.addEventListener("change", toggleBakeryField);
+});
+</script>
+>>>>>>> Stashed changes
 {% endblock %}
