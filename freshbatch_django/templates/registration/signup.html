@@ -1,11 +1,18 @@
 {% extends "base.html" %}
-
-{% block footer %} Copyright by CIT-U. {% endblock %}
+{% block footer %}Copyright by CIT-U.{% endblock %}
 {% block content %}
-<h2>Create your account</h2>
-<form method="post">
-    {% csrf_token %}
-    {{ form.as_p }}
-    <button type="submit">Sign up</button>
-</form>
+<div class="container-narrow">
+    <h2>Create your account</h2>
+    <p class="page-lead">Register as a Bakery Owner to post surplus items or as a Consumer to reserve pickups.</p>
+
+    <div class="panel">
+        <form method="post" class="form-stack">
+            {% csrf_token %}
+            {{ form.as_p }}
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Sign up</button>
+            </div>
+        </form>
+    </div>
+</div>
 {% endblock %}

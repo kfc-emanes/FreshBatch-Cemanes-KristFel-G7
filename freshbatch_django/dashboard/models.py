@@ -60,6 +60,8 @@ class Reservation(models.Model):
         choices=Status.choices,
         default=Status.RESERVED,
     )
+    hidden_by_bakery = models.BooleanField(default=False)
+    hidden_by_consumer = models.BooleanField(default=False)
     reserved_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

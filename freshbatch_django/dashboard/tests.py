@@ -162,3 +162,45 @@ class CoreFeatureHardeningTests(TestCase):
         reservation.refresh_from_db()
         self.assertEqual(self.batch.quantity_available, 5)
         self.assertEqual(reservation.status, Reservation.Status.CANCELLED)
+    
+    def test_11_consumer_search_filters_by_item_bakery_and_address(self):
+        self.bakery_a.address = "Colon Street, Cebu City"
+        self.bakery_a.save()
+        SurplusBatch.objects.create(
+            bakery=self.bakery_b,
+            item_name="Spanish Bread",
+            original_price=Decimal("60.00"),
+            discounted_price=Decimal("30.00"),
+            quantity_available=4,
+            pickup_deadline=self.future_time,
+        )
+        self.client.login(username="consumer_a", password="TestPassword123!")
+
+        resp_item = self.client.get(reverse("consumer_dashboard"), {"q": "Pandesal"})
+        self.assertContains(resp_item, "Pandesal Pack")
+        self.assertNotContains(resp_item, "Spanish Bread")
+
+        resp_loc = self.client.get(reverse("consumer_dashboard"), {"q": "Cebu City"})
+        self.assertContains(resp_loc, "Pandesal Pack")
+        self.assertNotContains(resp_loc, "Spanish Bread")
+
+    def test_12_finished_reservations_can_be_dismissed_per_role(self):
+        res = Reservation.objects.create(
+            consumer=self.consumer_a,
+            batch=self.batch,
+            quantity_reserved=1,
+            status=Reservation.Status.RESERVED,
+        )
+        # Active RESERVED reservation cannot be dismissed
+        self.client.login(username="consumer_a", password="TestPassword123!")
+        self.client.post(reverse("consumer_reservation_dismiss", args=[res.pk]))
+        res.refresh_from_db()
+        self.assertFalse(res.hidden_by_consumer)
+
+        # Once Picked Up, consumer can dismiss without hiding it from bakery
+        res.status = Reservation.Status.PICKED_UP
+        res.save()
+        self.client.post(reverse("consumer_reservation_dismiss", args=[res.pk]))
+        res.refresh_from_db()
+        self.assertTrue(res.hidden_by_consumer)
+        self.assertFalse(res.hidden_by_bakery)
