@@ -1,93 +1,109 @@
 {% extends "base.html" %}
 {% block content %}
-<h2>Consumer Dashboard</h2>
-<p>Welcome, {{ user.first_name|default:user.username }}! Browse available surplus baked goods.</p>
+<div class="page-header">
+    <div>
+        <h2>Available Surplus Batches</h2>
+        <p class="page-lead" style="margin-bottom: 0;">Signed in as {{ user.first_name|default:user.username }}. Reserve discounted baked goods here!</p>
+    </div>
+</div>
 
-<h3>Available Surplus Batches</h3>
-
-<form method="get" style="margin-bottom: 1rem;">
+<form method="get" class="search-bar">
     <input
         type="text"
         name="q"
         value="{{ search_query }}"
         placeholder="Search by item, bakery, or location..."
-        style="width: 65%; padding: 6px;"
     >
-    <button type="submit">Search</button>
+    <button type="submit" class="btn btn-dark">Search</button>
     {% if search_query %}
-        <a href="{% url 'consumer_dashboard' %}" style="margin-left: 8px;">Clear</a>
+        <a href="{% url 'consumer_dashboard' %}" class="link-muted">Clear</a>
     {% endif %}
 </form>
 
 {% if available_batches %}
-<table border="1" cellpadding="6" cellspacing="0" width="100%">
-    <thead>
-        <tr>
-            <th>Bakery</th>
-            <th>Item</th>
-            <th>Price</th>
-            <th>Available</th>
-            <th>Pickup Before</th>
-            <th>Action</th>
-        </tr>
-    </thead>
-    <tbody>
-        {% for batch in available_batches %}
-        <tr>
-            <td>{{ batch.bakery.bakery_name|default:batch.bakery.username }}<br><small>{{ batch.bakery.address }}</small></td>
-            <td><strong>{{ batch.item_name }}</strong><br><small>{{ batch.description }}</small></td>
-            <td><del>₱{{ batch.original_price }}</del> <strong>₱{{ batch.discounted_price }}</strong></td>
-            <td>{{ batch.quantity_available }}</td>
-            <td>{{ batch.pickup_deadline|date:"M d, Y h:i A" }}</td>
-            <td><a href="{% url 'batch_reserve' batch.pk %}">Reserve</a></td>
-        </tr>
-        {% endfor %}
-    </tbody>
-</table>
+<div class="table-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th>Bakery</th>
+                <th>Item</th>
+                <th>Price</th>
+                <th>Available</th>
+                <th>Pickup Before</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for batch in available_batches %}
+            <tr>
+                <td>
+                    <strong>{{ batch.bakery.bakery_name|default:batch.bakery.username }}</strong>
+                    {% if batch.bakery.address %}<span class="cell-sub">{{ batch.bakery.address }}</span>{% endif %}
+                </td>
+                <td>
+                    <strong>{{ batch.item_name }}</strong>
+                    {% if batch.description %}<span class="cell-sub">{{ batch.description }}</span>{% endif %}
+                </td>
+                <td class="mono">
+                    <del class="price-old">₱{{ batch.original_price }}</del>
+                    <span class="price-new">₱{{ batch.discounted_price }}</span>
+                </td>
+                <td class="mono">{{ batch.quantity_available }}</td>
+                <td class="mono">{{ batch.pickup_deadline|date:"M d, Y h:i A" }}</td>
+                <td><a href="{% url 'batch_reserve' batch.pk %}" class="btn btn-primary btn-sm">Reserve</a></td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
 {% else %}
+<div class="empty-box">
     {% if search_query %}
-        <p>No active surplus batches matched "<strong>{{ search_query }}</strong>".</p>
+        No active surplus batches matched "<strong>{{ search_query }}</strong>".
     {% else %}
-        <p>No active surplus batches available right now.</p>
+        No active surplus batches available right now.
     {% endif %}
+</div>
 {% endif %}
 
 <h3>My Reservations</h3>
 {% if my_reservations %}
-<table border="1" cellpadding="6" cellspacing="0" width="100%">
-    <thead>
-        <tr>
-            <th>Bakery</th>
-            <th>Item</th>
-            <th>Qty</th>
-            <th>Status</th>
-            <th>Reserved At</th>
-            <th>Action</th>
-        </tr>
-    </thead>
-    <tbody>
-        {% for res in my_reservations %}
-        <tr>
-            <td>{{ res.batch.bakery.bakery_name|default:res.batch.bakery.username }}</td>
-            <td>{{ res.batch.item_name }}</td>
-            <td>{{ res.quantity_reserved }}</td>
-            <td>{{ res.get_status_display }}</td>
-            <td>{{ res.reserved_at|date:"M d, Y h:i A" }}</td>
-            <td>
-                {% if res.status == "RESERVED" %}
-                <form method="post" action="{% url 'reservation_cancel' res.pk %}">
-                    {% csrf_token %}
-                    <button type="submit">Cancel</button>
-                </form>
-                {% else %}
-                —
-                {% endif %}
-            </td>
-        </tr>
-        {% endfor %}
-    </tbody>
-</table>
+<div class="table-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th>Bakery</th>
+                <th>Item</th>
+                <th>Qty</th>
+                <th>Status</th>
+                <th>Reserved At</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for res in my_reservations %}
+            <tr>
+                <td>{{ res.batch.bakery.bakery_name|default:res.batch.bakery.username }}</td>
+                <td><strong>{{ res.batch.item_name }}</strong></td>
+                <td class="mono">{{ res.quantity_reserved }}</td>
+                <td><span class="status status-{{ res.status|lower }}">{{ res.get_status_display }}</span></td>
+                <td class="mono">{{ res.reserved_at|date:"M d, Y h:i A" }}</td>
+                <td>
+                    {% if res.status == "RESERVED" %}
+                    <form method="post" action="{% url 'reservation_cancel' res.pk %}" style="margin: 0;">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-secondary btn-sm">Cancel</button>
+                    </form>
+                    {% else %}
+                    <span class="cell-sub">—</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
 {% else %}
-<p>You have no reservations yet.</p>
+<div class="empty-box">You have no reservations yet.</div>
 {% endif %}
 {% endblock %}
