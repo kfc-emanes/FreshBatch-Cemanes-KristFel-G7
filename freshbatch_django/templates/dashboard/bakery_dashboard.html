@@ -73,7 +73,7 @@
                 <td>{{ res.batch.item_name }}</td>
                 <td class="mono">{{ res.quantity_reserved }}</td>
                 <td><span class="status status-{{ res.status|lower }}">{{ res.get_status_display }}</span></td>
-                <<td>
+                <td>
                   {% if res.status == "RESERVED" %}
                   <form method="post" action="{% url 'reservation_pickup' res.pk %}" style="margin: 0;">
                       {% csrf_token %}
