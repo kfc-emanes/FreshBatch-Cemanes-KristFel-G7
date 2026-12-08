@@ -1,11 +1,20 @@
 {% extends "base.html" %}
-
 {% block content %}
-<h2>Login</h2>
-<form method="post">
-    {% csrf_token %}
-    {{ form.as_p }}
-    <button type="submit">Log in</button>
-</form>
-<p>No Account? <a href="{% url 'signup' %}">Sign up</a></p>
+<div class="container-narrow">
+    <h2>Log in</h2>
+
+    <div class="panel">
+        <form method="post" class="form-stack">
+            {% csrf_token %}
+            {{ form.as_p }}
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Log in</button>
+            </div>
+        </form>
+    </div>
+
+    <p style="margin-top: 16px; font-size: 14px; color: var(--text-secondary);">
+        Don't have an account? <a href="{% url 'signup' %}" style="color: var(--text-primary); font-weight: 600;">Sign up</a>
+    </p>
+</div>
 {% endblock %}

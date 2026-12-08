@@ -1,77 +1,105 @@
 {% extends "base.html" %}
 {% block content %}
-<h2>Bakery Owner Dashboard — {{ user.bakery_name|default:user.username }}</h2>
-<p><a href="{% url 'batch_create' %}"><strong>+ List New Surplus Batch</strong></a></p>
+<div class="page-header">
+    <div>
+        <h2>{{ user.bakery_name|default:user.username }}</h2>
+        <p class="page-lead" style="margin-bottom: 0;">Manage your active surplus batches and verify customer pickups.</p>
+    </div>
+    <a href="{% url 'batch_create' %}" class="btn btn-primary">+ List New Surplus Batch</a>
+</div>
 
 <h3>My Surplus Batch Listings</h3>
 {% if batches %}
-<table border="1" cellpadding="6" cellspacing="0" width="100%">
-    <thead>
-        <tr>
-            <th>Item</th>
-            <th>Original</th>
-            <th>Discounted</th>
-            <th>Stock Left</th>
-            <th>Pickup Deadline</th>
-            <th>Actions</th>
-        </tr>
-    </thead>
-    <tbody>
-        {% for batch in batches %}
-        <tr>
-            <td><strong>{{ batch.item_name }}</strong><br><small>{{ batch.description }}</small></td>
-            <td>₱{{ batch.original_price }}</td>
-            <td>₱{{ batch.discounted_price }}</td>
-            <td>{{ batch.quantity_available }}</td>
-            <td>{{ batch.pickup_deadline|date:"M d, Y h:i A" }}</td>
-            <td>
-                <a href="{% url 'batch_update' batch.pk %}">Edit</a> |
-                <a href="{% url 'batch_delete' batch.pk %}">Delete</a>
-            </td>
-        </tr>
-        {% endfor %}
-    </tbody>
-</table>
+<div class="table-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th>Item</th>
+                <th>Original</th>
+                <th>Discounted</th>
+                <th>Stock Left</th>
+                <th>Pickup Deadline</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for batch in batches %}
+            <tr>
+                <td>
+                    <strong>{{ batch.item_name }}</strong>
+                    {% if batch.description %}<span class="cell-sub">{{ batch.description }}</span>{% endif %}
+                </td>
+                <td class="mono">₱{{ batch.original_price }}</td>
+                <td class="mono"><strong>₱{{ batch.discounted_price }}</strong></td>
+                <td class="mono">{{ batch.quantity_available }}</td>
+                <td class="mono">{{ batch.pickup_deadline|date:"M d, Y h:i A" }}</td>
+                <td>
+                    <div class="action-group">
+                        <a href="{% url 'batch_update' batch.pk %}">Edit</a>
+                        <a href="{% url 'batch_delete' batch.pk %}" class="link-danger">Delete</a>
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
 {% else %}
-<p>No surplus batches listed yet.</p>
+<div class="empty-box">No surplus batches listed yet. Use "+ List New Surplus Batch" above to post available items.</div>
 {% endif %}
 
 <h3>Incoming Customer Reservations</h3>
 {% if reservations %}
-<table border="1" cellpadding="6" cellspacing="0" width="100%">
-    <thead>
-        <tr>
-            <th>ID</th>
-            <th>Customer</th>
-            <th>Batch</th>
-            <th>Qty</th>
-            <th>Status</th>
-            <th>Action</th>
-        </tr>
-    </thead>
-    <tbody>
-        {% for res in reservations %}
-        <tr>
-            <td>#{{ res.id }}</td>
-            <td>{{ res.consumer.get_full_name|default:res.consumer.username }} ({{ res.consumer.contact_number|default:"No phone" }})</td>
-            <td>{{ res.batch.item_name }}</td>
-            <td>{{ res.quantity_reserved }}</td>
-            <td>{{ res.get_status_display }}</td>
-            <td>
-                {% if res.status == "RESERVED" %}
-                <form method="post" action="{% url 'reservation_pickup' res.pk %}">
-                    {% csrf_token %}
-                    <button type="submit">Mark Picked Up</button>
-                </form>
-                {% else %}
-                —
-                {% endif %}
-            </td>
-        </tr>
-        {% endfor %}
-    </tbody>
-</table>
+<div class="table-wrap">
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Customer</th>
+                <th>Batch</th>
+                <th>Qty</th>
+                <th>Status</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for res in reservations %}
+            <tr>
+                <td class="mono">#{{ res.id }}</td>
+                <td>
+                    <strong>{{ res.consumer.get_full_name|default:res.consumer.username }}</strong>
+                    <span class="cell-sub">{{ res.consumer.contact_number|default:"No phone provided" }}</span>
+                </td>
+                <td>{{ res.batch.item_name }}</td>
+                <td class="mono">{{ res.quantity_reserved }}</td>
+                <td><span class="status status-{{ res.status|lower }}">{{ res.get_status_display }}</span></td>
+                <<td>
+                  {% if res.status == "RESERVED" %}
+                  <form method="post" action="{% url 'reservation_pickup' res.pk %}" style="margin: 0;">
+                      {% csrf_token %}
+                      <button type="submit" class="btn btn-secondary btn-sm">Mark Picked Up</button>
+                  </form>
+                  {% else %}
+                  <form method="post" action="{% url 'bakery_reservation_dismiss' res.pk %}" style="margin: 0;">
+                      {% csrf_token %}
+                      <button type="submit" class="btn-icon-danger" title="Remove from history" aria-label="Remove from history">
+                          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                              <polyline points="3 6 5 6 21 6"></polyline>
+                              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                              <path d="M10 11v6"></path>
+                              <path d="M14 11v6"></path>
+                              <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+                          </svg>
+                      </button>
+                  </form>
+                  {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
 {% else %}
-<p>No customer reservations yet.</p>
+<div class="empty-box">No customer reservations yet.</div>
 {% endif %}
 {% endblock %}

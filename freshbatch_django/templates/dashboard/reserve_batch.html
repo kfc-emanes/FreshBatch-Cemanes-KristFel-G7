@@ -1,14 +1,41 @@
 {% extends "base.html" %}
 {% block content %}
-<h2>Reserve Surplus Batch</h2>
-<p><strong>Bakery:</strong> {{ batch.bakery.bakery_name|default:batch.bakery.username }}</p>
-<p><strong>Item:</strong> {{ batch.item_name }} — ₱{{ batch.discounted_price }} (Original: ₱{{ batch.original_price }})</p>
-<p><strong>In Stock:</strong> {{ batch.quantity_available }} | <strong>Pickup Deadline:</strong> {{ batch.pickup_deadline|date:"M d, Y h:i A" }}</p>
+<div class="container-narrow">
+    <h2>Reserve Surplus Batch</h2>
+    <p class="page-lead">Confirm the quantity you will pick up before the cutoff time.</p>
 
-<form method="post">
-    {% csrf_token %}
-    {{ form.as_p }}
-    <button type="submit">Confirm Reservation</button>
-    <a href="{% url 'consumer_dashboard' %}">Back</a>
-</form>
+    <div class="panel">
+        <div class="detail-list">
+            <div class="detail-item">
+                <span>Bakery</span>
+                <strong>{{ batch.bakery.bakery_name|default:batch.bakery.username }}</strong>
+            </div>
+            <div class="detail-item">
+                <span>Item</span>
+                <strong>{{ batch.item_name }}</strong>
+            </div>
+            <div class="detail-item">
+                <span>Surplus Price</span>
+                <strong class="mono">₱{{ batch.discounted_price }} <del class="price-old">₱{{ batch.original_price }}</del></strong>
+            </div>
+            <div class="detail-item">
+                <span>Available Stock</span>
+                <strong class="mono">{{ batch.quantity_available }}</strong>
+            </div>
+            <div class="detail-item">
+                <span>Pickup Deadline</span>
+                <strong class="mono">{{ batch.pickup_deadline|date:"M d, Y h:i A" }}</strong>
+            </div>
+        </div>
+
+        <form method="post" class="form-stack">
+            {% csrf_token %}
+            {{ form.as_p }}
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Confirm Reservation</button>
+                <a href="{% url 'consumer_dashboard' %}" class="link-muted">Back</a>
+            </div>
+        </form>
+    </div>
+</div>
 {% endblock %}

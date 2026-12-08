@@ -1,6 +1,11 @@
+<!-- templates/500.html -->
 {% extends "base.html" %}
 {% block content %}
-<h2>500 — Server Error</h2>
-<p>Something went wrong on our end while processing your request. Please try again shortly.</p>
-<p><a href="{% url 'dashboard' %}">Return to Dashboard</a></p>
+<div class="container-narrow">
+    <div class="panel">
+        <h2>500 — Server Error</h2>
+        <p class="page-lead">Something went wrong on our end while processing your request. Please try again shortly.</p>
+        <a href="{% url 'dashboard' %}" class="btn btn-primary">Return to Dashboard</a>
+    </div>
+</div>
 {% endblock %}
