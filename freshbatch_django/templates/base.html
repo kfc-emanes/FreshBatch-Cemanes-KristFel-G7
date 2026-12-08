@@ -1,37 +1,49 @@
+{% load static %}
 <!DOCTYPE html>
-<html> 
+<html lang="en">
 <head>
-    <title>FreshBatch | Local Produce Microsharing</title>
-    <style>
-        body { font-family: sans-serif; max-width: 800px; margin: 2rem auto; padding: 0 1rem; }
-        nav { display: flex; gap: 1rem; align-items: center; border-bottom: 1px solid #ccc; padding-bottom: 1rem; margin-bottom: 1.5rem; }
-        .msg { padding: 0.75rem; background: #e6ffed; border: 1px solid #34d058; margin-bottom: 1rem; }
-        .errorlist { color: #d73a49; }
-    </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FreshBatch | Local Surplus Baked Goods</title>
+    <link rel="stylesheet" href="{% static 'css/main.css' %}">
 </head>
 <body>
-    <nav>
-        <strong>FreshBatch</strong>
-        {% if user.is_authenticated %}
-            <a href="{% url 'dashboard' %}">Dashboard</a>
-            <a href="{% url 'profile' %}">My Profile</a>
-            <span>({{ user.username }} - {{ user.get_role_display }})</span>
-            <form method="post" action="{% url 'logout' %}" style="margin-left:auto;">
-                {% csrf_token %}
-                <button type="submit">Log out</button>
-            </form>
-        {% else %}
-            <a href="{% url 'login' %}">Log in</a>
-            <a href="{% url 'signup' %}">Sign up</a>
+    <header class="site-header">
+        <nav class="nav-inner">
+            <a href="{% url 'dashboard' %}" class="brand">FreshBatch</a>
+            {% if user.is_authenticated %}
+                <div class="nav-links">
+                    <a href="{% url 'dashboard' %}">Dashboard</a>
+                    <a href="{% url 'profile' %}">My Profile</a>
+                </div>
+                <div class="nav-user">
+                    <span>{{ user.username }} · {{ user.get_role_display }}</span>
+                    <form method="post" action="{% url 'logout' %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-secondary btn-sm">Log out</button>
+                    </form>
+                </div>
+            {% else %}
+                <div class="nav-links" style="margin-left: auto;">
+                    <a href="{% url 'login' %}">Log in</a>
+                    <a href="{% url 'signup' %}" class="btn btn-primary btn-sm" style="color: #fff;">Sign up</a>
+                </div>
+            {% endif %}
+        </nav>
+    </header>
+
+    <main class="container">
+        {% if messages %}
+            {% for message in messages %}
+                <div class="msg">{{ message }}</div>
+            {% endfor %}
         {% endif %}
-    </nav>
 
-    {% if messages %}
-        {% for message in messages %}
-            <div class="msg">{{ message }}</div>
-        {% endfor %}
-    {% endif %}
+        {% block content %}{% endblock %}
+    </main>
 
-    <main>{% block content %}{% endblock %}</main>
+    <footer class="site-footer">
+        {% block footer %}FreshBatch — Local Surplus Baked Goods Microsharing{% endblock %}
+    </footer>
 </body>
 </html>

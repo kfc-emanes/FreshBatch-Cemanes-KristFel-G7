@@ -10,6 +10,7 @@ is a local surplus baked goods microsharing platform built using Django and Post
 1. **Clone the repository and create a virtual environment:**
    ```bash
    git clone https://github.com/kfc-emanes/FreshBatch-Cemanes-KristFel-G7.git
+   cd FreshBatch-Cemanes-KristFel-G7
    py -m venv .venv
    ```
 
@@ -52,6 +53,6 @@ python manage.py test
 ```
 
 ## Test Accounts (These are found in my Supabase)
-Format: username / passwordf
+Format: username / password
 - **Consumer:** `archibald` / `conkers123`
 - **Bakery Owner:** `bakerer` / `imakebread!`
