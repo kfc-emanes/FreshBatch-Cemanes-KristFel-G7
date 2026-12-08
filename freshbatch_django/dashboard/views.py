@@ -35,7 +35,8 @@ class BakeryDashboardView(BakeryRequiredMixin, TemplateView):
         context = super().get_context_data(**kwargs)
         context["batches"] = SurplusBatch.objects.filter(bakery=self.request.user)
         context["reservations"] = Reservation.objects.filter(
-            batch__bakery=self.request.user
+            batch__bakery=self.request.user,
+            hidden_by_bakery=False,
         ).select_related("consumer", "batch")
         return context
     
@@ -109,7 +110,8 @@ class ConsumerDashboardView(ConsumerRequiredMixin, TemplateView):
         context["available_batches"] = batches
         context["search_query"] = query
         context["my_reservations"] = Reservation.objects.filter(
-            consumer=self.request.user
+            consumer=self.request.user,
+            hidden_by_consumer=False,
         ).select_related("batch", "batch__bakery")
         return context
 
@@ -176,4 +178,24 @@ class CancelReservationView(ConsumerRequiredMixin, View):
                 batch.quantity_available += reservation.quantity_reserved
                 batch.save()
                 messages.success(request, "Reservation cancelled and stock restored.")
+        return redirect("consumer_dashboard")
+class DismissBakeryReservationView(BakeryRequiredMixin, View):
+    def post(self, request, pk):
+        reservation = get_object_or_404(
+            Reservation, pk=pk, batch__bakery=request.user
+        )
+        if reservation.status != Reservation.Status.RESERVED:
+            reservation.hidden_by_bakery = True
+            reservation.save(update_fields=["hidden_by_bakery"])
+            messages.success(request, f"Removed reservation #{reservation.id} from history.")
+        return redirect("bakery_dashboard")
+class DismissConsumerReservationView(ConsumerRequiredMixin, View):
+    def post(self, request, pk):
+        reservation = get_object_or_404(
+            Reservation, pk=pk, consumer=request.user
+        )
+        if reservation.status != Reservation.Status.RESERVED:
+            reservation.hidden_by_consumer = True
+            reservation.save(update_fields=["hidden_by_consumer"])
+            messages.success(request, "Removed reservation from your history.")
         return redirect("consumer_dashboard")

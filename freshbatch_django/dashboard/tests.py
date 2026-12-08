@@ -183,3 +183,24 @@ class CoreFeatureHardeningTests(TestCase):
         resp_loc = self.client.get(reverse("consumer_dashboard"), {"q": "Cebu City"})
         self.assertContains(resp_loc, "Pandesal Pack")
         self.assertNotContains(resp_loc, "Spanish Bread")
+
+    def test_12_finished_reservations_can_be_dismissed_per_role(self):
+        res = Reservation.objects.create(
+            consumer=self.consumer_a,
+            batch=self.batch,
+            quantity_reserved=1,
+            status=Reservation.Status.RESERVED,
+        )
+        # Active RESERVED reservation cannot be dismissed
+        self.client.login(username="consumer_a", password="TestPassword123!")
+        self.client.post(reverse("consumer_reservation_dismiss", args=[res.pk]))
+        res.refresh_from_db()
+        self.assertFalse(res.hidden_by_consumer)
+
+        # Once Picked Up, consumer can dismiss without hiding it from bakery
+        res.status = Reservation.Status.PICKED_UP
+        res.save()
+        self.client.post(reverse("consumer_reservation_dismiss", args=[res.pk]))
+        res.refresh_from_db()
+        self.assertTrue(res.hidden_by_consumer)
+        self.assertFalse(res.hidden_by_bakery)
